@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>2027 — La notte del nuovo anno</title>
+<style>
+:root{color-scheme:dark;--gold:#e4c487;--cream:#fff2d6;--muted:#a59b89}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 45%,#221a15 0%,#0d0e13 42%,#030407 80%);color:var(--cream);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#scene{z-index:0}#fallback{z-index:1}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,#0007 100%);z-index:2}
+.frame{position:fixed;inset:clamp(10px,2vw,28px);border:1px solid #dcb77930;pointer-events:none;z-index:3}
+.frame::before,.frame::after{content:"";position:absolute;width:24px;height:24px;border-color:#e4c487;border-style:solid}
+.frame::before{top:-1px;left:-1px;border-width:1px 0 0 1px}.frame::after{bottom:-1px;right:-1px;border-width:0 1px 1px 0}
+.stage{position:relative;z-index:4;height:100%;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:clamp(18px,5vw,54px);padding-bottom:110px;gap:clamp(12px,2.4vh,30px);pointer-events:none}
+.brand{position:absolute;top:max(32px,calc(env(safe-area-inset-top) + 22px));display:flex;flex-direction:column;align-items:center;gap:7px}
+.brand img{width:clamp(85px,16vw,180px);height:clamp(45px,9vh,95px);object-fit:contain;filter:drop-shadow(0 3px 20px #000b)}
+.brand-name{font-size:10px;font-weight:600;letter-spacing:.25em;color:#e3cda9;text-transform:uppercase}
+.eyebrow,.date{font-size:clamp(9px,1.8vw,13px);letter-spacing:.33em;text-transform:uppercase;color:#c8b18d;margin:0}
+.year{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-variant-numeric:lining-nums;margin:0;line-height:.87;font-size:clamp(90px,24vw,280px);letter-spacing:-.055em;padding-right:.055em;background:linear-gradient(170deg,#fff8e4 6%,#d1a96a 38%,#fff1c8 53%,#a87539 95%);color:transparent;background-clip:text;-webkit-background-clip:text;filter:drop-shadow(0 10px 38px #ad792b40);transition:transform 1.4s cubic-bezier(.15,.7,.2,1)}
+.rule{height:1px;width:min(250px,60vw);background:linear-gradient(90deg,transparent,#e4c48780,transparent);display:flex;justify-content:center;align-items:center}
+.rule::after{content:"";width:6px;height:6px;background:#ffe5ad;transform:rotate(45deg);box-shadow:0 0 14px #fbd48b}
+.count{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,2.6vw,32px);width:min(640px,91vw);transition:opacity .55s,transform .55s}
+.unit{position:relative;display:grid;gap:9px;padding:12px 0 16px}
+.unit:not(:last-child)::after{content:"";position:absolute;right:calc(clamp(8px,2.6vw,32px) / -2);top:15%;height:55%;width:1px;background:linear-gradient(transparent,#dcb77955,transparent)}
+.unit strong{font-family:Georgia,"Times New Roman",serif;font-size:clamp(30px,8vw,75px);font-weight:400;line-height:1;font-variant-numeric:tabular-nums;color:#fff4db;text-shadow:0 2px 25px #000}
+.unit span{font-size:clamp(8px,1.6vw,12px);letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.greeting{display:none;max-width:90vw;font-family:Georgia,serif;font-size:clamp(25px,6.6vw,62px);font-weight:400;line-height:1.15;color:#ffefc9;text-shadow:0 0 30px #dca35b55;min-height:1.2em;margin:0}
+body.celebrating .count{display:none}
+body.celebrating .greeting{display:block;animation:arrive 1.6s both}
+body.celebrating .year{transform:scale(1.055)}
+@keyframes arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.controls{position:fixed;z-index:5;bottom:max(28px,calc(env(safe-area-inset-bottom) + 19px));left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;width:calc(100% - 44px);max-width:620px}
+button{font:500 11px system-ui;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:#e8d4af;background:#13121acc;border:1px solid #a68b5c55;border-radius:6px;padding:11px 15px;min-height:42px}
+button:hover,button:focus-visible{border-color:var(--gold);color:white;outline:none}
+#debug{background:#d9b677;color:#21170b;border-color:#efd6a0}
+#fireworks[hidden],#reset[hidden]{display:none}
+#status{flex-basis:100%;font-size:10px;letter-spacing:.1em;color:#a89d8b;text-align:center;min-height:13px}
+@media(max-height:550px){.brand{top:18px}.brand img{height:32px}.brand-name{font-size:8px}.stage{gap:9px;padding-top:65px;padding-bottom:70px}.year{font-size:clamp(64px,18vh,130px)}.unit strong{font-size:36px}.unit{padding:3px 0;gap:4px}.controls{bottom:15px}.eyebrow,.date{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.year,.count{transition:none}.greeting{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="fallback" aria-hidden="true"></canvas>
+<div class="vignette"></div><div class="frame"></div>
+<main class="stage">
+  <div class="brand"><img id="logo" src="assets/europa%20ems%20hd.png" alt="Europa Multiservice" hidden><span class="brand-name">Europa Multiservice 2.0</span></div>
+  <p class="eyebrow" id="eyebrow">La notte del nuovo anno</p>
+  <h1 class="year">2027</h1>
+  <div class="rule"></div>
+  <p class="date" id="date">01 gennaio · 00:00</p>
+  <div class="count" id="count" aria-label="Conto alla rovescia">
+    <div class="unit"><strong id="d">00</strong><span>Giorni</span></div>
+    <div class="unit"><strong id="h">00</strong><span>Ore</span></div>
+    <div class="unit"><strong id="m">00</strong><span>Minuti</span></div>
+    <div class="unit"><strong id="s">00</strong><span>Secondi</span></div>
+  </div>
+  <p id="greeting" class="greeting" role="status">Buon anno!</p>
+</main>
+<div class="controls">
+  <button id="debug">Debug · 5 sec</button>
+  <button id="reset" hidden>Ripristina</button>
+  <button id="sound" aria-pressed="false">Audio OFF</button>
+  <button id="fireworks" hidden>Altri fuochi</button>
+  <div id="status" role="status"></div>
+</div>
+<audio id="audio" preload="auto" loop playsinline src="assets/fireworks.mp3"></audio>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const REAL_TARGET = new Date(2027,0,1,0,0,0,0).getTime();
+  const greetings = ['Buon anno!','La mulți ani!','Happy New Year!'];
+  const audio = $('audio'), logo = $('logo');
+  logo.addEventListener('load',()=>logo.hidden=false);
+  logo.addEventListener('error',()=>logo.hidden=true);
+  if(logo.complete && logo.naturalWidth) logo.hidden=false;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let debugTarget=null, celebrated=false, audioOn=false, startedAt=0, lastBurst=0;
+  let effects=null;
+  const setStatus = s => $('status').textContent=s;
+  function playAudio(){
+    if(!audioOn || !celebrated) return;
+    audio.play().catch(()=>{setStatus('Audio non disponibile: verifica assets/fireworks.mp3 o tocca Audio.');});
+  }
+  $('sound').addEventListener('click',()=>{
+    audioOn=!audioOn; $('sound').textContent=audioOn?'Audio ON':'Audio OFF';
+    $('sound').setAttribute('aria-pressed',String(audioOn));
+    if(audioOn && celebrated) playAudio();
+    else if(audioOn){
+      // Sblocca il media in seguito a un gesto, senza suonare prima dell'evento.
+      audio.muted=true;
+      audio.play().then(()=>{if(!celebrated) audio.pause();audio.muted=false; if(celebrated) playAudio();}).catch(()=>{audio.muted=false;});
+    } else {audio.pause();audio.muted=false;}
+  });
+  function reset(){
+    celebrated=false; startedAt=0;lastBurst=0;
+    document.body.classList.remove('celebrating');
+    $('fireworks').hidden=true; $('greeting').textContent=greetings[0];
+    audio.pause();try{audio.currentTime=0;}catch{}
+    effects?.clear();
+  }
+  function celebrate(){
+    if(celebrated)return;
+    celebrated=true;startedAt=performance.now();lastBurst=startedAt;
+    document.body.classList.add('celebrating');
+    $('eyebrow').textContent='Benvenuto nel nuovo anno';
+    $('date').textContent='Un nuovo inizio';
+    $('fireworks').hidden=false;
+    $('greeting').textContent=greetings[0];
+    effects?.burst(4); playAudio();
+    setStatus(debugTarget===null?'':'Simulazione · ripristina per tornare al countdown reale');
+  }
+  function tick(now=Date.now()){
+    const diff=Math.max(0,(debugTarget??REAL_TARGET)-now);
+    const total=Math.ceil(diff/1000);
+    const values=[Math.floor(total/86400),Math.floor(total%86400/3600),Math.floor(total%3600/60),total%60];
+    ['d','h','m','s'].forEach((id,i)=>$(id).textContent=String(values[i]).padStart(2,'0'));
+    if(diff===0) celebrate();
+  }
+  $('debug').addEventListener('click',()=>{
+    debugTarget=Date.now()+5000;reset();
+    $('eyebrow').textContent='Prova generale'; $('date').textContent='Simulazione mezzanotte';
+    $('reset').hidden=false;setStatus('Modalità debug · data reale invariata');tick();
+  });
+  $('reset').addEventListener('click',()=>{
+    debugTarget=null;reset();$('reset').hidden=true;
+    $('eyebrow').textContent='La notte del nuovo anno';$('date').textContent='01 gennaio · 00:00';
+    setStatus('');tick();
+  });
+  $('fireworks').addEventListener('click',()=>{if(celebrated){effects?.burst(4);playAudio();}});
+  // Canvas 2D di riserva: funziona anche offline, senza GPU/WebGL.
+  function createFallback(){
+    const canvas=$('fallback'),ctx=canvas.getContext('2d');
+    if(!ctx)return {clear(){},burst(){},draw(){},dispose(){}};
+    let w=0,h=0,stars=[],sparks=[];
+    const colors=['#ffe9b8','#efc17a','#fff7e2','#c9a6ff','#a2d8e7'];
+    const rnd=(a,b)=>a+Math.random()*(b-a);
+    function size(){w=innerWidth;h=innerHeight;const d=Math.min(devicePixelRatio||1,2);canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0);
+      stars=Array.from({length:110},()=>({x:Math.random()*w,y:Math.random()*h,r:rnd(.4,1.6),phase:rnd(0,6.28)}));}
+    size();addEventListener('resize',size);
+    return {
+      clear(){sparks=[];ctx.clearRect(0,0,w,h);},
+      burst(n=1){if(reduced)return;for(let j=0;j<n;j++){const x=rnd(.12,.88)*w,y=rnd(.12,.72)*h;let color=colors[Math.floor(Math.random()*colors.length)];for(let i=0;i<100;i++){const a=rnd(0,6.283),v=rnd(35,180);sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rnd(1.2,2.6),age:0,color});}}if(sparks.length>1500)sparks.splice(0,sparks.length-1500);},
+      draw(t,dt){ctx.clearRect(0,0,w,h);ctx.globalCompositeOperation='lighter';
+        ctx.fillStyle='#edc58e';for(const s of stars){ctx.globalAlpha=.12+.21*(1+Math.sin(t*.7+s.phase));ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.283);ctx.fill();}
+        for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.age+=dt;if(p.age>=p.life){sparks.splice(i,1);continue;}let ox=p.x,oy=p.y;p.vx*=Math.exp(-dt*.5);p.vy+=45*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.globalAlpha=Math.pow(1-p.age/p.life,1.5);ctx.strokeStyle=p.color;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(ox-p.vx*.045,oy-p.vy*.045);ctx.lineTo(p.x,p.y);ctx.stroke();}
+        ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';},
+      dispose(){removeEventListener('resize',size);canvas.hidden=true;canvas.style.display='none';}
+    };
+  }
+  effects=createFallback();
+  // Scena 3D procedurale: anelli sottili, polvere dorata e fuochi volumetrici.
+  async function load3D(){
+    try{
+      const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
+      const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
+      renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setClearColor(0,0);
+      renderer.domElement.id='scene';renderer.domElement.setAttribute('aria-hidden','true');
+      const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.1,100);
+      camera.position.set(0,0,15);
+      const group=new T.Group();scene.add(group);
+      const rings=[];
+      for(let j=0;j<3;j++){
+        const g=new T.TorusGeometry(3.7+j*.32,.009+j*.002,6,180);
+        const m=new T.MeshBasicMaterial({color:j===1?0x9b7649:0xe6bf7d,transparent:true,opacity:.22-j*.045,depthWrite:false});
+        const ring=new T.Mesh(g,m);ring.rotation.set(.15+j*.38,.1+j*.35,j*.5);group.add(ring);rings.push(ring);
+      }
+      const rand=(a,b)=>a+Math.random()*(b-a);
+      const dustCount=850,dust=new Float32Array(dustCount*3),dustColors=new Float32Array(dustCount*3);
+      for(let i=0;i<dustCount;i++){let k=i*3;dust[k]=rand(-12,12);dust[k+1]=rand(-9,9);dust[k+2]=rand(-7,6);const b=rand(.25,.9);dustColors.set([b,b*.72,b*.39],k);}
+      const dg=new T.BufferGeometry();dg.setAttribute('position',new T.BufferAttribute(dust,3));dg.setAttribute('color',new T.BufferAttribute(dustColors,3));
+      const textureCanvas=document.createElement('canvas');textureCanvas.width=textureCanvas.height=64;
+      const c=textureCanvas.getContext('2d'),gradient=c.createRadialGradient(32,32,0,32,32,32);
+      gradient.addColorStop(0,'rgba(255,255,255,1)');gradient.addColorStop(.15,'rgba(255,255,255,.9)');gradient.addColorStop(1,'rgba(255,255,255,0)');
+      c.fillStyle=gradient;c.fillRect(0,0,64,64);const tex=new T.CanvasTexture(textureCanvas);
+      const dustMat=new T.PointsMaterial({size:.075,map:tex,vertexColors:true,transparent:true,opacity:.7,depthWrite:false,blending:T.AdditiveBlending});
+      const cloud=new T.Points(dg,dustMat);scene.add(cloud);
+      const max=3600,pos=new Float32Array(max*3),col=new Float32Array(max*3);
+      const geom=new T.BufferGeometry();geom.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));geom.setAttribute('color',new T.BufferAttribute(col,3).setUsage(T.DynamicDrawUsage));geom.setDrawRange(0,0);
+      const fire=new T.Points(geom,new T.PointsMaterial({size:.12,map:tex,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));fire.frustumCulled=false;scene.add(fire);
+      const colors=[0xffd18c,0xfff0ce,0xe3b56c,0xaed8ff,0xd4a9ff].map(x=>new T.Color(x));
+      let particles=[];
+      function resize(){camera.aspect=innerWidth/Math.max(1,innerHeight);camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false);group.scale.setScalar(Math.min(1,camera.aspect/.86));}
+      resize();addEventListener('resize',resize);
+      function burst(n=1){if(reduced)return;for(let j=0;j<n;j++){const x=rand(-.42,.42)*Math.min(camera.aspect,2)*11,y=rand(-3.1,3.8),z=rand(-3,1),color=colors[Math.floor(Math.random()*colors.length)];for(let i=0;i<260;i++){const u=rand(-1,1),a=rand(0,Math.PI*2),r=Math.sqrt(1-u*u),v=rand(.9,3.4);particles.push({x,y,z,vx:r*Math.cos(a)*v,vy:u*v,vz:r*Math.sin(a)*v,age:0,life:rand(1.6,3.1),color});}}if(particles.length>max)particles.splice(0,particles.length-max);}
+      const next={
+        burst,clear(){particles=[];geom.setDrawRange(0,0);},
+        draw(t,dt){group.rotation.z=reduced?0:t*.035;rings.forEach((r,i)=>{r.rotation.y=.1+i*.35+(reduced?0:Math.sin(t*.19+i)*.15);});cloud.rotation.y=reduced?0:t*.025;
+          camera.position.x=reduced?0:Math.sin(t*.17)*.2;camera.lookAt(0,0,0);
+          let n=0;for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.age+=dt;if(p.age>=p.life){particles.splice(i,1);continue;}const drag=Math.exp(-dt*.38);p.vx*=drag;p.vz*=drag;p.vy=p.vy*drag-dt*.72;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;let k=n++*3,b=Math.pow(1-p.age/p.life,1.3);pos.set([p.x,p.y,p.z],k);col.set([p.color.r*b,p.color.g*b,p.color.b*b],k);}
+          geom.setDrawRange(0,n);geom.attributes.position.needsUpdate=true;geom.attributes.color.needsUpdate=true;renderer.render(scene,camera);},
+        dispose(){removeEventListener('resize',resize);renderer.dispose();renderer.domElement.remove();}
+      };
+      // Verifica un render prima di sostituire il fallback.
+      next.draw(0,0);
+      renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();if(effects!==next)return;next.dispose();$('fallback').hidden=false;$('fallback').style.display='block';effects=createFallback();if(celebrated)effects.burst(3);},{once:true});
+      document.body.prepend(renderer.domElement);effects.dispose();effects=next;
+      if(celebrated)effects.burst(4);
+    }catch(error){console.info('Three.js non disponibile, uso Canvas 2D.',error);}
+  }
+  let previous=performance.now();
+  function frame(t){
+    const dt=Math.max(0,Math.min(.05,(t-previous)/1000));previous=t;
+    if(celebrated){
+      $('greeting').textContent=greetings[Math.floor((t-startedAt)/3300)%greetings.length]||greetings[0];
+      if(!reduced && t-lastBurst>850){effects.burst(1);lastBurst=t;}
+    }
+    effects.draw(t/1000,dt);
+    requestAnimationFrame(frame);
+  }
+  tick();setInterval(tick,200);requestAnimationFrame(frame);load3D();
+})();
+</script>
+</body>
+</html>
