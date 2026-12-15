@@ -69,9 +69,9 @@ button:hover,button:focus-visible{border-color:var(--gold);color:white;outline:n
   <button id="sound" aria-pressed="false">Audio OFF</button>
   <button id="fireworks" hidden>Altri fuochi</button>
   <div id="status" role="status"></div>
-  <div id="version">v1.0.3</div>
+  <div id="version">v1.0.4</div>
 </div>
-<audio id="audio" preload="auto" loop playsinline src="assets/fireworks.mp3"></audio>
+<audio id="audio" preload="none" loop playsinline src="assets/fireworks.mp3"></audio>
 <script>
 (() => {
   'use strict';
@@ -86,25 +86,55 @@ button:hover,button:focus-visible{border-color:var(--gold);color:white;outline:n
   let debugTarget=null, celebrated=false, audioOn=false, startedAt=0, lastBurst=0;
   let effects=null;
   const setStatus = s => $('status').textContent=s;
-  function playAudio(){
-    if(!audioOn || !celebrated) return;
-    audio.play().catch(()=>{setStatus('Audio non disponibile: verifica assets/fireworks.mp3 o tocca Audio.');});
+  let audioContext=null, audioBufferPromise=null, audioSource=null, audioEpoch=0;
+  function stopAudio(){
+    audioEpoch++;
+    if(audioSource){try{audioSource.stop();}catch{} audioSource.disconnect();audioSource=null;}
+    audio.pause();
+  }
+  function prepareAudio(){
+    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContextClass)return Promise.reject(new Error('Web Audio non supportato'));
+    if(!audioContext)audioContext=new AudioContextClass();
+    // resume() must be requested inside the user's tap, not at midnight.
+    const ready=audioContext.state==='running'?Promise.resolve():audioContext.resume();
+    if(!audioBufferPromise){
+      audioBufferPromise=fetch(audio.src).then(response=>{
+        if(!response.ok)throw new Error('MP3 HTTP '+response.status);
+        return response.arrayBuffer();
+      }).then(bytes=>audioContext.decodeAudioData(bytes)).catch(error=>{
+        audioBufferPromise=null;throw error;
+      });
+    }
+    return Promise.all([ready,audioBufferPromise]).then(([,buffer])=>buffer);
+  }
+  function audioError(error){
+    if(audioOn)setStatus('Audio: '+(error.message||'riproduzione bloccata')+' · tocca Audio per riprovare');
+  }
+  async function playAudio(){
+    if(!audioOn||!celebrated||audioSource)return;
+    const epoch=audioEpoch;
+    try{
+      const buffer=await prepareAudio();
+      if(epoch!==audioEpoch||!audioOn||!celebrated||audioSource)return;
+      if(audioContext.state!=='running')throw new Error('tocca Audio ON');
+      const source=audioContext.createBufferSource();
+      source.buffer=buffer;source.loop=true;source.connect(audioContext.destination);
+      source.start();audioSource=source;
+    }catch(error){if(epoch===audioEpoch)audioError(error);}
   }
   $('sound').addEventListener('click',()=>{
     audioOn=!audioOn; $('sound').textContent=audioOn?'Audio ON':'Audio OFF';
     $('sound').setAttribute('aria-pressed',String(audioOn));
-    if(audioOn && celebrated) playAudio();
-    else if(audioOn){
-      // Sblocca il media in seguito a un gesto, senza suonare prima dell'evento.
-      audio.muted=true;
-      audio.play().then(()=>{if(!celebrated) audio.pause();audio.muted=false; if(celebrated) playAudio();}).catch(()=>{audio.muted=false;});
-    } else {audio.pause();audio.muted=false;}
+    if(!audioOn){stopAudio();return;}
+    if(celebrated){playAudio();return;}
+    prepareAudio().then(()=>{if(audioOn&&!celebrated)setStatus('Audio pronto · partirà alla mezzanotte');}).catch(audioError);
   });
   function reset(){
     celebrated=false; startedAt=0;lastBurst=0;
     document.body.classList.remove('celebrating');
     $('fireworks').hidden=true; $('greeting').textContent=greetings[0];
-    audio.pause();try{audio.currentTime=0;}catch{}
+    stopAudio();
     effects?.clear();
   }
   function celebrate(){
@@ -127,6 +157,7 @@ button:hover,button:focus-visible{border-color:var(--gold);color:white;outline:n
   }
   $('debug').addEventListener('click',()=>{
     debugTarget=Date.now()+5000;reset();
+    if(audioOn)prepareAudio().catch(audioError);
     $('eyebrow').textContent='Prova generale'; $('date').textContent='Simulazione mezzanotte';
     $('reset').hidden=false;setStatus('Modalità debug · data reale invariata');tick();
   });
@@ -135,7 +166,7 @@ button:hover,button:focus-visible{border-color:var(--gold);color:white;outline:n
     $('eyebrow').textContent='La notte del nuovo anno';$('date').textContent='01 gennaio · 00:00';
     setStatus('');tick();
   });
-  $('fireworks').addEventListener('click',()=>{if(celebrated){effects?.burst(4);playAudio();}});
+  $('fireworks').addEventListener('click',()=>{if(celebrated){effects?.burst(4);if(audioOn){if(audioSource)prepareAudio().catch(audioError);else playAudio();}}});
   // Canvas 2D di riserva: funziona anche offline, senza GPU/WebGL.
   function createFallback(){
     const canvas=$('fallback'),ctx=canvas.getContext('2d');
