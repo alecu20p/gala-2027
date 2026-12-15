@@ -43,6 +43,7 @@ button:hover,button:focus-visible{border-color:var(--gold);color:white;outline:n
 #status{flex-basis:100%;font-size:10px;letter-spacing:.1em;color:#a89d8b;text-align:center;min-height:13px}
 @media(max-height:550px){.brand{top:18px}.brand img{height:32px}.brand-name{font-size:8px}.stage{gap:9px;padding-top:65px;padding-bottom:70px}.year{font-size:clamp(64px,18vh,130px)}.unit strong{font-size:36px}.unit{padding:3px 0;gap:4px}.controls{bottom:15px}.eyebrow,.date{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.year,.count{transition:none}.greeting{animation:none!important}}
+#version{flex-basis:100%;text-align:center;font-size:10px;letter-spacing:.12em;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.2}
 </style>
 </head>
 <body>
@@ -68,6 +69,7 @@ button:hover,button:focus-visible{border-color:var(--gold);color:white;outline:n
   <button id="sound" aria-pressed="false">Audio OFF</button>
   <button id="fireworks" hidden>Altri fuochi</button>
   <div id="status" role="status"></div>
+  <div id="version">v1.0.2</div>
 </div>
 <audio id="audio" preload="auto" loop playsinline src="assets/fireworks.mp3"></audio>
 <script>
