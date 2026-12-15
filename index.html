@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>2027 — La notte del nuovo anno</title>
+<title>2027 — Midnight Gala</title>
 <style>
 :root{color-scheme:dark;--gold:#e4c487;--cream:#fff2d6;--muted:#a59b89}
 *{box-sizing:border-box}
@@ -44,6 +44,47 @@ button:hover,button:focus-visible{border-color:var(--gold);color:white;outline:n
 @media(max-height:550px){.brand{top:18px}.brand img{height:32px}.brand-name{font-size:8px}.stage{gap:9px;padding-top:65px;padding-bottom:70px}.year{font-size:clamp(64px,18vh,130px)}.unit strong{font-size:36px}.unit{padding:3px 0;gap:4px}.controls{bottom:15px}.eyebrow,.date{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.year,.count{transition:none}.greeting{animation:none!important}}
 #version{flex-basis:100%;text-align:center;font-size:10px;letter-spacing:.12em;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.2}
+/* Midnight Gala: one real clock, no orbital rings. */
+.stage{display:grid;grid-template-rows:auto minmax(0,1fr);justify-items:center;align-items:center;gap:12px;padding: max(28px,calc(env(safe-area-inset-top) + 18px)) clamp(15px,4vw,48px) max(132px,calc(env(safe-area-inset-bottom) + 125px))}
+.brand{position:static;align-self:start;gap:5px}
+.brand img{height:clamp(35px,6vh,70px)}
+.hero{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2vh,24px);width:100%;min-height:0;align-self:center}
+.clock-wrap{flex:none;width:min(72vw,32dvh,350px);max-width:100%;max-height:350px;opacity:1;transform:scale(1);transition:opacity .8s,transform 1.15s,max-height 1.15s,max-width 1.15s;overflow:visible}
+.midnight-clock{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 10px 24px #0009)}
+.clock-numerals{font:400 18px "Times New Roman",serif;letter-spacing:1px}
+.dial-label{font:500 8px system-ui;letter-spacing:4px}
+.message{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,1.9vh,23px);min-width:0;width:100%;text-align:center}
+.year{font-size:clamp(72px,19vw,210px)}
+.count{width:min(560px,100%);gap:clamp(8px,2vw,24px)}
+.unit strong{font-size:clamp(28px,7vw,68px)}
+.unit:not(:last-child)::after{right:calc(clamp(8px,2vw,24px) / -2)}
+.unit{padding:5px 0 8px;gap:6px;min-width:0}
+body.celebrating .clock-wrap{opacity:0;transform:scale(1.12);max-height:0;max-width:0;pointer-events:none}
+body.celebrating .hero{gap:0}
+body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c80)}
+@media(orientation:landscape) and (min-width:650px){
+  .hero{flex-direction:row;gap:clamp(20px,5vw,100px)}
+  .clock-wrap{width:min(36vw,47dvh,470px);max-height:470px}
+  .message{width:min(54vw,650px)}
+  .year{font-size:clamp(80px,13vw,230px)}
+  .unit strong{font-size:clamp(27px,4vw,68px)}
+  body.celebrating .message{width:min(88vw,900px)}
+}
+@media(max-height:650px) and (orientation:portrait){
+  .stage{gap:5px;padding-top:24px;padding-bottom:122px}
+  .clock-wrap{width:min(62vw,28dvh,260px)}
+  .message,.hero{gap:8px}
+  .year{font-size:clamp(65px,18vw,105px)}
+}
+@media(max-height:550px) and (orientation:landscape){
+  .stage{padding-top:18px;padding-bottom:106px;gap:4px}
+  .brand img{height:28px}
+  .clock-wrap{width:min(34vw,45dvh,250px)}
+  .message{gap:7px}
+  .year{font-size:clamp(64px,18vh,110px)}
+  .unit strong{font-size:32px}
+}
+@media(prefers-reduced-motion:reduce){.clock-wrap{transition:none}}
 </style>
 </head>
 <body>
@@ -51,6 +92,40 @@ button:hover,button:focus-visible{border-color:var(--gold);color:white;outline:n
 <div class="vignette"></div><div class="frame"></div>
 <main class="stage">
   <div class="brand"><img id="logo" src="assets/europa%20ems%20hd.png" alt="Europa Multiservice" hidden><span class="brand-name">Europa Multiservice 2.0</span></div>
+  <div class="hero">
+    <div class="clock-wrap">
+      <svg class="midnight-clock" viewBox="-200 -200 400 400" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="bezel" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#6b4a2a"/><stop offset=".23" stop-color="#f8e6ba"/><stop offset=".45" stop-color="#a07b45"/><stop offset=".72" stop-color="#ebcd90"/><stop offset="1" stop-color="#73512b"/>
+          </linearGradient>
+          <linearGradient id="handGold" x1="0" y1="0" x2="1" y2=".2">
+            <stop offset="0" stop-color="#96703f"/><stop offset=".42" stop-color="#fff3cd"/><stop offset=".55" stop-color="#e0b778"/><stop offset="1" stop-color="#9a713b"/>
+          </linearGradient>
+          <radialGradient id="dialFace" cx=".40" cy=".29" r=".75">
+            <stop offset="0" stop-color="#231c16" stop-opacity=".85"/><stop offset="1" stop-color="#07080b" stop-opacity=".95"/>
+          </radialGradient>
+        </defs>
+        <circle r="187" fill="url(#dialFace)" stroke="url(#bezel)" stroke-width="1.7"/>
+        <circle r="179" fill="none" stroke="#d6b77d" stroke-opacity=".23" stroke-width=".8"/>
+        <circle r="153" fill="none" stroke="#d6b77d" stroke-opacity=".11" stroke-width=".8"/>
+        <g id="clockTicks"></g>
+        <g class="clock-numerals" fill="#eed8ac" text-anchor="middle" dominant-baseline="central">
+          <text x="0" y="-132">XII</text><text x="132" y="0">III</text><text x="0" y="132">VI</text><text x="-132" y="0">IX</text>
+        </g>
+        <text class="dial-label" x="0" y="-83" text-anchor="middle" fill="#c6a674">MIDNIGHT</text>
+        <g id="clockHour" fill="url(#handGold)" stroke="#d7b77e" stroke-width=".65">
+          <path d="M0 -94 L5 -58 L3 5 L0 13 L-3 5 L-5 -58 Z"/>
+        </g>
+        <g id="clockMinute" fill="url(#handGold)" stroke="#d7b77e" stroke-width=".55">
+          <path d="M0 -141 L3.7 -108 L2.1 8 L0 17 L-2.1 8 L-3.7 -108 Z"/>
+        </g>
+        <g id="clockSecond"><path d="M0 -166 V25" stroke="#f3d9a3" stroke-width="1.4" stroke-linecap="round"/><circle cy="25" r="3" fill="none" stroke="#d6ad71" stroke-width="1.2"/></g>
+        <circle r="5.5" fill="url(#bezel)" stroke="#ffedc5" stroke-width=".7"/>
+        <circle r="1.8" fill="#fff0cb"/>
+      </svg>
+    </div>
+    <div class="message">
   <p class="eyebrow" id="eyebrow">La notte del nuovo anno</p>
   <h1 class="year">2027</h1>
   <div class="rule"></div>
@@ -62,6 +137,8 @@ button:hover,button:focus-visible{border-color:var(--gold);color:white;outline:n
     <div class="unit"><strong id="s">00</strong><span>Secondi</span></div>
   </div>
   <p id="greeting" class="greeting" role="status">Buon anno!</p>
+    </div>
+  </div>
 </main>
 <div class="controls">
   <button id="debug">Debug · 5 sec</button>
@@ -69,7 +146,7 @@ button:hover,button:focus-visible{border-color:var(--gold);color:white;outline:n
   <button id="sound" aria-pressed="false">Audio OFF</button>
   <button id="fireworks" hidden>Altri fuochi</button>
   <div id="status" role="status"></div>
-  <div id="version">v1.0.4</div>
+  <div id="version">v1.1.0</div>
 </div>
 <audio id="audio" preload="none" loop playsinline src="assets/fireworks.mp3"></audio>
 <script>
@@ -188,7 +265,7 @@ button:hover,button:focus-visible{border-color:var(--gold);color:white;outline:n
     };
   }
   effects=createFallback();
-  // Scena 3D procedurale: anelli sottili, polvere dorata e fuochi volumetrici.
+  // Scena 3D procedurale: polvere dorata e fuochi volumetrici.
   async function load3D(){
     try{
       const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
@@ -197,13 +274,6 @@ button:hover,button:focus-visible{border-color:var(--gold);color:white;outline:n
       renderer.domElement.id='scene';renderer.domElement.setAttribute('aria-hidden','true');
       const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.1,100);
       camera.position.set(0,0,15);
-      const group=new T.Group();scene.add(group);
-      const rings=[];
-      for(let j=0;j<3;j++){
-        const g=new T.TorusGeometry(3.7+j*.32,.009+j*.002,6,180);
-        const m=new T.MeshBasicMaterial({color:j===1?0x9b7649:0xe6bf7d,transparent:true,opacity:.22-j*.045,depthWrite:false});
-        const ring=new T.Mesh(g,m);ring.rotation.set(.15+j*.38,.1+j*.35,j*.5);group.add(ring);rings.push(ring);
-      }
       const rand=(a,b)=>a+Math.random()*(b-a);
       const dustCount=850,dust=new Float32Array(dustCount*3),dustColors=new Float32Array(dustCount*3);
       for(let i=0;i<dustCount;i++){let k=i*3;dust[k]=rand(-12,12);dust[k+1]=rand(-9,9);dust[k+2]=rand(-7,6);const b=rand(.25,.9);dustColors.set([b,b*.72,b*.39],k);}
@@ -219,12 +289,12 @@ button:hover,button:focus-visible{border-color:var(--gold);color:white;outline:n
       const fire=new T.Points(geom,new T.PointsMaterial({size:.12,map:tex,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));fire.frustumCulled=false;scene.add(fire);
       const colors=[0xffd18c,0xfff0ce,0xe3b56c,0xaed8ff,0xd4a9ff].map(x=>new T.Color(x));
       let particles=[];
-      function resize(){camera.aspect=innerWidth/Math.max(1,innerHeight);camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false);group.scale.setScalar(Math.min(1,camera.aspect/.86));}
+      function resize(){camera.aspect=innerWidth/Math.max(1,innerHeight);camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false);}
       resize();addEventListener('resize',resize);
       function burst(n=1){if(reduced)return;for(let j=0;j<n;j++){const x=rand(-.42,.42)*Math.min(camera.aspect,2)*11,y=rand(-3.1,3.8),z=rand(-3,1),color=colors[Math.floor(Math.random()*colors.length)];for(let i=0;i<260;i++){const u=rand(-1,1),a=rand(0,Math.PI*2),r=Math.sqrt(1-u*u),v=rand(.9,3.4);particles.push({x,y,z,vx:r*Math.cos(a)*v,vy:u*v,vz:r*Math.sin(a)*v,age:0,life:rand(1.6,3.1),color});}}if(particles.length>max)particles.splice(0,particles.length-max);}
       const next={
         burst,clear(){particles=[];geom.setDrawRange(0,0);},
-        draw(t,dt){group.rotation.z=reduced?0:t*.035;rings.forEach((r,i)=>{r.rotation.y=.1+i*.35+(reduced?0:Math.sin(t*.19+i)*.15);});cloud.rotation.y=reduced?0:t*.025;
+        draw(t,dt){cloud.rotation.y=reduced?0:t*.025;
           camera.position.x=reduced?0:Math.sin(t*.17)*.2;camera.lookAt(0,0,0);
           let n=0;for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.age+=dt;if(p.age>=p.life){particles.splice(i,1);continue;}const drag=Math.exp(-dt*.38);p.vx*=drag;p.vz*=drag;p.vy=p.vy*drag-dt*.72;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;let k=n++*3,b=Math.pow(1-p.age/p.life,1.3);pos.set([p.x,p.y,p.z],k);col.set([p.color.r*b,p.color.g*b,p.color.b*b],k);}
           geom.setDrawRange(0,n);geom.attributes.position.needsUpdate=true;geom.attributes.color.needsUpdate=true;renderer.render(scene,camera);},
@@ -237,6 +307,32 @@ button:hover,button:focus-visible{border-color:var(--gold);color:white;outline:n
       if(celebrated)effects.burst(4);
     }catch(error){console.info('Three.js non disponibile, uso Canvas 2D.',error);}
   }
+  // AURA-inspired dial: local time, or the final five simulated seconds before midnight.
+  const svgNS='http://www.w3.org/2000/svg';
+  const ticks=$('clockTicks');
+  for(let i=0;i<60;i++){
+    const mark=document.createElementNS(svgNS,'line');
+    const major=i%5===0,quarter=i%15===0;
+    mark.setAttribute('x1','0');mark.setAttribute('x2','0');
+    mark.setAttribute('y1','-173');mark.setAttribute('y2',String(quarter?-157:major?-161:-167));
+    mark.setAttribute('transform','rotate('+i*6+')');
+    mark.setAttribute('stroke',quarter?'#ffe9b5':'#d6b77d');
+    mark.setAttribute('stroke-width',quarter?'2.6':major?'1.8':'.8');
+    mark.setAttribute('opacity',major?'1':'.58');
+    mark.setAttribute('stroke-linecap','round');ticks.appendChild(mark);
+  }
+  const clockHands=[$('clockHour'),$('clockMinute'),$('clockSecond')];
+  function clockAngles(now,sim,done){
+    const stamp=done?REAL_TARGET:sim===null?now:REAL_TARGET-Math.max(0,sim-now);
+    const date=new Date(stamp);
+    const sec=date.getSeconds()+date.getMilliseconds()/1000;
+    const min=date.getMinutes()+sec/60;
+    const hour=(date.getHours()%12)+min/60;
+    return [hour*30,min*6,sec*6];
+  }
+  function updateClock(){
+    clockAngles(Date.now(),debugTarget,celebrated).forEach((angle,i)=>clockHands[i].setAttribute('transform','rotate('+angle+')'));
+  }
   let previous=performance.now();
   function frame(t){
     const dt=Math.max(0,Math.min(.05,(t-previous)/1000));previous=t;
@@ -244,10 +340,11 @@ button:hover,button:focus-visible{border-color:var(--gold);color:white;outline:n
       $('greeting').textContent=greetings[Math.floor((t-startedAt)/3300)%greetings.length]||greetings[0];
       if(!reduced && t-lastBurst>850){effects.burst(1);lastBurst=t;}
     }
+    updateClock();
     effects.draw(t/1000,dt);
     requestAnimationFrame(frame);
   }
-  tick();setInterval(tick,200);requestAnimationFrame(frame);load3D();
+  tick();updateClock();setInterval(tick,200);requestAnimationFrame(frame);load3D();
 })();
 </script>
 </body>
