@@ -38,8 +38,7 @@ body.celebrating .year{transform:scale(1.055)}
 .controls{position:fixed;z-index:5;bottom:max(28px,calc(env(safe-area-inset-bottom) + 19px));left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;width:calc(100% - 44px);max-width:620px}
 button{font:500 11px system-ui;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:#e8d4af;background:#13121acc;border:1px solid #a68b5c55;border-radius:6px;padding:11px 15px;min-height:42px}
 button:hover,button:focus-visible{border-color:var(--gold);color:white;outline:none}
-#debug{background:#d9b677;color:#21170b;border-color:#efd6a0}
-#fireworks[hidden],#reset[hidden]{display:none}
+#fireworks[hidden]{display:none}
 #status{flex-basis:100%;font-size:10px;letter-spacing:.1em;color:#a89d8b;text-align:center;min-height:13px}
 @media(max-height:550px){.brand{top:18px}.brand img{height:32px}.brand-name{font-size:8px}.stage{gap:9px;padding-top:65px;padding-bottom:70px}.year{font-size:clamp(64px,18vh,130px)}.unit strong{font-size:36px}.unit{padding:3px 0;gap:4px}.controls{bottom:15px}.eyebrow,.date{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.year,.count{transition:none}.greeting{animation:none!important}}
@@ -141,12 +140,10 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
   </div>
 </main>
 <div class="controls">
-  <button id="debug">Debug · 5 sec</button>
-  <button id="reset" hidden>Ripristina</button>
   <button id="sound" aria-pressed="true">Audio ON</button>
   <button id="fireworks" hidden>Altri fuochi</button>
   <div id="status" role="status">Audio ON · tocca lo schermo una volta per attivarlo</div>
-  <div id="version">v1.1.3</div>
+  <div id="version">v1.1.4</div>
 </div>
 <audio id="audio" preload="none" loop playsinline src="assets/fireworks.mp3"></audio>
 <script>
@@ -162,7 +159,7 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
   logo.addEventListener('error',()=>logo.hidden=true);
   if(logo.complete && logo.naturalWidth) logo.hidden=false;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let debugTarget=null, celebrated=false, audioOn=true, startedAt=0, lastBurst=0;
+  let celebrated=false, audioOn=true, startedAt=0, lastBurst=0;
   let effects=null;
   const setStatus = s => $('status').textContent=s;
   let audioContext=null, audioBufferPromise=null, audioSource=null, audioEpoch=0;
@@ -211,17 +208,10 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
   });
   // A browser gesture unlocks sound while keeping it enabled by default.
   document.addEventListener('click',event=>{
-    if(!audioOn||event.target.closest('#sound,#debug,#fireworks')||audioContext?.state==='running')return;
+    if(!audioOn||event.target.closest('#sound,#fireworks')||audioContext?.state==='running')return;
     if(celebrated){playAudio();return;}
     prepareAudio().then(()=>{if(audioOn&&!celebrated)setStatus('Audio pronto · partirà alla mezzanotte');}).catch(audioError);
   });
-  function reset(){
-    celebrated=false; startedAt=0;lastBurst=0;
-    document.body.classList.remove('celebrating');
-    $('fireworks').hidden=true; $('greeting').textContent=greetings[0];
-    stopAudio();
-    effects?.clear();
-  }
   function celebrate(){
     if(celebrated)return;
     celebrated=true;startedAt=performance.now();lastBurst=startedAt;
@@ -231,10 +221,10 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
     $('fireworks').hidden=false;
     $('greeting').textContent=greetings[0];
     effects?.burst(4); playAudio();
-    setStatus(audioOn&&audioContext?.state!=='running'?'Audio ON · tocca lo schermo per attivarlo':debugTarget===null?'':'Simulazione · ripristina per tornare al countdown reale');
+    setStatus(audioOn&&audioContext?.state!=='running'?'Audio ON · tocca lo schermo per attivarlo':'');
   }
   function tick(now=Date.now()){
-    const diff=Math.max(0,(debugTarget??REAL_TARGET)-now);
+    const diff=Math.max(0,REAL_TARGET-now);
     const displayedYear=String(diff===0?TARGET_YEAR:TARGET_YEAR-1);
     if(year.textContent!==displayedYear)year.textContent=displayedYear;
     const total=Math.ceil(diff/1000);
@@ -242,17 +232,6 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
     ['d','h','m','s'].forEach((id,i)=>$(id).textContent=String(values[i]).padStart(2,'0'));
     if(diff===0) celebrate();
   }
-  $('debug').addEventListener('click',()=>{
-    debugTarget=Date.now()+5000;reset();
-    if(audioOn)prepareAudio().catch(audioError);
-    $('eyebrow').textContent='Prova generale'; $('date').textContent='Simulazione mezzanotte';
-    $('reset').hidden=false;setStatus('Modalità debug · data reale invariata');tick();
-  });
-  $('reset').addEventListener('click',()=>{
-    debugTarget=null;reset();$('reset').hidden=true;
-    $('eyebrow').textContent='La notte del nuovo anno';$('date').textContent='01 gennaio · 00:00';
-    setStatus('');tick();
-  });
   $('fireworks').addEventListener('click',()=>{if(celebrated){effects?.burst(4);if(audioOn){if(audioSource)prepareAudio().catch(audioError);else playAudio();}}});
   // Canvas 2D di riserva: funziona anche offline, senza GPU/WebGL.
   function createFallback(){
@@ -317,7 +296,7 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
       if(celebrated)effects.burst(4);
     }catch(error){console.info('Three.js non disponibile, uso Canvas 2D.',error);}
   }
-  // AURA-inspired dial: local time, or the final five simulated seconds before midnight.
+  // AURA-inspired dial: local time until midnight.
   const svgNS='http://www.w3.org/2000/svg';
   const ticks=$('clockTicks');
   for(let i=0;i<60;i++){
@@ -332,8 +311,8 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
     mark.setAttribute('stroke-linecap','round');ticks.appendChild(mark);
   }
   const clockHands=[$('clockHour'),$('clockMinute'),$('clockSecond')];
-  function clockAngles(now,sim,done){
-    const stamp=done?REAL_TARGET:sim===null?now:REAL_TARGET-Math.max(0,sim-now);
+  function clockAngles(now,done){
+    const stamp=done?REAL_TARGET:now;
     const date=new Date(stamp);
     const sec=date.getSeconds()+date.getMilliseconds()/1000;
     const min=date.getMinutes()+sec/60;
@@ -341,7 +320,7 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
     return [hour*30,min*6,sec*6];
   }
   function updateClock(){
-    clockAngles(Date.now(),debugTarget,celebrated).forEach((angle,i)=>clockHands[i].setAttribute('transform','rotate('+angle+')'));
+    clockAngles(Date.now(),celebrated).forEach((angle,i)=>clockHands[i].setAttribute('transform','rotate('+angle+')'));
   }
   let previous=performance.now();
   function frame(t){
