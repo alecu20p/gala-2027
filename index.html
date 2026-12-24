@@ -146,7 +146,7 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
   <button id="sound" aria-pressed="true">Audio ON</button>
   <button id="fireworks" hidden>Altri fuochi</button>
   <div id="status" role="status">Audio ON · tocca lo schermo una volta per attivarlo</div>
-  <div id="version">v1.1.2</div>
+  <div id="version">v1.1.3</div>
 </div>
 <audio id="audio" preload="none" loop playsinline src="assets/fireworks.mp3"></audio>
 <script>
@@ -348,7 +348,7 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
     const dt=Math.max(0,Math.min(.05,(t-previous)/1000));previous=t;
     if(celebrated){
       $('greeting').textContent=greetings[Math.floor((t-startedAt)/3300)%greetings.length]||greetings[0];
-      if(!reduced && t-lastBurst>850){effects.burst(1);lastBurst=t;}
+      if(!reduced && t-lastBurst>=600){effects.burst(3);lastBurst=t;}
     }
     updateClock();
     effects.draw(t/1000,dt);
