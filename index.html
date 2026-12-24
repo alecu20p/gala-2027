@@ -143,10 +143,10 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
 <div class="controls">
   <button id="debug">Debug · 5 sec</button>
   <button id="reset" hidden>Ripristina</button>
-  <button id="sound" aria-pressed="false">Audio OFF</button>
+  <button id="sound" aria-pressed="true">Audio ON</button>
   <button id="fireworks" hidden>Altri fuochi</button>
-  <div id="status" role="status"></div>
-  <div id="version">v1.1.1</div>
+  <div id="status" role="status">Audio ON · tocca lo schermo una volta per attivarlo</div>
+  <div id="version">v1.1.2</div>
 </div>
 <audio id="audio" preload="none" loop playsinline src="assets/fireworks.mp3"></audio>
 <script>
@@ -162,7 +162,7 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
   logo.addEventListener('error',()=>logo.hidden=true);
   if(logo.complete && logo.naturalWidth) logo.hidden=false;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let debugTarget=null, celebrated=false, audioOn=false, startedAt=0, lastBurst=0;
+  let debugTarget=null, celebrated=false, audioOn=true, startedAt=0, lastBurst=0;
   let effects=null;
   const setStatus = s => $('status').textContent=s;
   let audioContext=null, audioBufferPromise=null, audioSource=null, audioEpoch=0;
@@ -188,7 +188,7 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
     return Promise.all([ready,audioBufferPromise]).then(([,buffer])=>buffer);
   }
   function audioError(error){
-    if(audioOn)setStatus('Audio: '+(error.message||'riproduzione bloccata')+' · tocca Audio per riprovare');
+    if(audioOn)setStatus('Audio: '+(error.message||'riproduzione bloccata')+' · tocca lo schermo per riprovare');
   }
   async function playAudio(){
     if(!audioOn||!celebrated||audioSource)return;
@@ -196,7 +196,7 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
     try{
       const buffer=await prepareAudio();
       if(epoch!==audioEpoch||!audioOn||!celebrated||audioSource)return;
-      if(audioContext.state!=='running')throw new Error('tocca Audio ON');
+      if(audioContext.state!=='running')throw new Error('tocca lo schermo per attivare l’audio');
       const source=audioContext.createBufferSource();
       source.buffer=buffer;source.loop=true;source.connect(audioContext.destination);
       source.start();audioSource=source;
@@ -205,7 +205,13 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
   $('sound').addEventListener('click',()=>{
     audioOn=!audioOn; $('sound').textContent=audioOn?'Audio ON':'Audio OFF';
     $('sound').setAttribute('aria-pressed',String(audioOn));
-    if(!audioOn){stopAudio();return;}
+    if(!audioOn){stopAudio();setStatus('');return;}
+    if(celebrated){playAudio();return;}
+    prepareAudio().then(()=>{if(audioOn&&!celebrated)setStatus('Audio pronto · partirà alla mezzanotte');}).catch(audioError);
+  });
+  // A browser gesture unlocks sound while keeping it enabled by default.
+  document.addEventListener('click',event=>{
+    if(!audioOn||event.target.closest('#sound,#debug,#fireworks')||audioContext?.state==='running')return;
     if(celebrated){playAudio();return;}
     prepareAudio().then(()=>{if(audioOn&&!celebrated)setStatus('Audio pronto · partirà alla mezzanotte');}).catch(audioError);
   });
@@ -225,7 +231,7 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
     $('fireworks').hidden=false;
     $('greeting').textContent=greetings[0];
     effects?.burst(4); playAudio();
-    setStatus(debugTarget===null?'':'Simulazione · ripristina per tornare al countdown reale');
+    setStatus(audioOn&&audioContext?.state!=='running'?'Audio ON · tocca lo schermo per attivarlo':debugTarget===null?'':'Simulazione · ripristina per tornare al countdown reale');
   }
   function tick(now=Date.now()){
     const diff=Math.max(0,(debugTarget??REAL_TARGET)-now);
