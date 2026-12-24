@@ -127,7 +127,7 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
     </div>
     <div class="message">
   <p class="eyebrow" id="eyebrow">La notte del nuovo anno</p>
-  <h1 class="year">2027</h1>
+  <h1 class="year" id="year">2026</h1>
   <div class="rule"></div>
   <p class="date" id="date">01 gennaio · 00:00</p>
   <div class="count" id="count" aria-label="Conto alla rovescia">
@@ -146,14 +146,16 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
   <button id="sound" aria-pressed="false">Audio OFF</button>
   <button id="fireworks" hidden>Altri fuochi</button>
   <div id="status" role="status"></div>
-  <div id="version">v1.1.0</div>
+  <div id="version">v1.1.1</div>
 </div>
 <audio id="audio" preload="none" loop playsinline src="assets/fireworks.mp3"></audio>
 <script>
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const REAL_TARGET = new Date(2027,0,1,0,0,0,0).getTime();
+  const TARGET_YEAR = 2027;
+  const REAL_TARGET = new Date(TARGET_YEAR,0,1,0,0,0,0).getTime();
+  const year = $('year');
   const greetings = ['Buon anno!','La mulți ani!','Happy New Year!'];
   const audio = $('audio'), logo = $('logo');
   logo.addEventListener('load',()=>logo.hidden=false);
@@ -227,6 +229,8 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
   }
   function tick(now=Date.now()){
     const diff=Math.max(0,(debugTarget??REAL_TARGET)-now);
+    const displayedYear=String(diff===0?TARGET_YEAR:TARGET_YEAR-1);
+    if(year.textContent!==displayedYear)year.textContent=displayedYear;
     const total=Math.ceil(diff/1000);
     const values=[Math.floor(total/86400),Math.floor(total%86400/3600),Math.floor(total%3600/60),total%60];
     ['d','h','m','s'].forEach((id,i)=>$(id).textContent=String(values[i]).padStart(2,'0'));
