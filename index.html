@@ -84,6 +84,19 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
   .unit strong{font-size:32px}
 }
 @media(prefers-reduced-motion:reduce){.clock-wrap{transition:none}}
+/* Presentation mode: no visible utilities, the whole composition breathes. */
+.controls[hidden]{display:none}
+.year{pointer-events:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.stage{padding-bottom:max(36px,calc(env(safe-area-inset-bottom) + 22px))}
+body.debug .stage{padding-bottom:max(158px,calc(env(safe-area-inset-bottom) + 150px))}
+body.debug .controls{background:#090a10e8;border:1px solid #a68b5c55;border-radius:10px;padding:10px;bottom:max(15px,env(safe-area-inset-bottom))}
+#debugTitle{width:100%;font-size:10px;letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
+@media(max-height:550px) and (orientation:landscape){
+ .stage{padding-bottom:18px}
+ body.debug .stage{padding-bottom:98px}
+ body.debug .controls{padding:5px;bottom:8px;gap:4px}
+ body.debug button{padding:5px 9px;min-height:30px}
+}
 </style>
 </head>
 <body>
@@ -139,11 +152,14 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
     </div>
   </div>
 </main>
-<div class="controls">
+<div class="controls" id="debugPanel" hidden aria-label="Strumenti di prova">
+  <div id="debugTitle">Modalità di prova</div>
+  <button id="test">Test 10 s</button>
   <button id="sound" aria-pressed="true">Audio ON</button>
   <button id="fireworks" hidden>Altri fuochi</button>
-  <div id="status" role="status">Audio ON · tocca lo schermo una volta per attivarlo</div>
-  <div id="version">v1.1.4</div>
+  <button id="restore">Torna all'evento</button>
+  <div id="status" role="status">Tocca lo schermo per attivare l'audio</div>
+  <div id="version">v1.2.0</div>
 </div>
 <audio id="audio" preload="none" loop playsinline src="assets/fireworks.mp3"></audio>
 <script>
@@ -161,6 +177,9 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let celebrated=false, audioOn=true, startedAt=0, lastBurst=0;
   let effects=null;
+  let previewTarget=null, debugOpen=false, tapCount=0, lastTap=0;
+  let audioReady=false;
+  const targetTime=()=>previewTarget??REAL_TARGET;
   const setStatus = s => $('status').textContent=s;
   let audioContext=null, audioBufferPromise=null, audioSource=null, audioEpoch=0;
   function stopAudio(){
@@ -182,7 +201,9 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
         audioBufferPromise=null;throw error;
       });
     }
-    return Promise.all([ready,audioBufferPromise]).then(([,buffer])=>buffer);
+    return Promise.all([ready,audioBufferPromise]).then(([,buffer])=>{
+      audioReady=true;return buffer;
+    });
   }
   function audioError(error){
     if(audioOn)setStatus('Audio: '+(error.message||'riproduzione bloccata')+' · tocca lo schermo per riprovare');
@@ -197,6 +218,7 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
       const source=audioContext.createBufferSource();
       source.buffer=buffer;source.loop=true;source.connect(audioContext.destination);
       source.start();audioSource=source;
+      setStatus('Audio in riproduzione');
     }catch(error){if(epoch===audioEpoch)audioError(error);}
   }
   $('sound').addEventListener('click',()=>{
@@ -208,9 +230,14 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
   });
   // A browser gesture unlocks sound while keeping it enabled by default.
   document.addEventListener('click',event=>{
-    if(!audioOn||event.target.closest('#sound,#fireworks')||audioContext?.state==='running')return;
-    if(celebrated){playAudio();return;}
-    prepareAudio().then(()=>{if(audioOn&&!celebrated)setStatus('Audio pronto · partirà alla mezzanotte');}).catch(audioError);
+    if(!audioOn||event.target.closest('#debugPanel'))return;
+    if(celebrated){
+      if(audioSource&&audioContext?.state!=='running')prepareAudio().catch(audioError);
+      else if(!audioSource)playAudio();
+      return;
+    }
+    if(audioReady&&audioContext?.state==='running')return;
+    prepareAudio().then(()=>{if(audioOn&&!celebrated)setStatus('Audio pronto · partirà allo zero');}).catch(audioError);
   });
   function celebrate(){
     if(celebrated)return;
@@ -221,10 +248,59 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
     $('fireworks').hidden=false;
     $('greeting').textContent=greetings[0];
     effects?.burst(4); playAudio();
-    setStatus(audioOn&&audioContext?.state!=='running'?'Audio ON · tocca lo schermo per attivarlo':'');
+    setStatus(!audioOn?'Audio disattivato':audioContext?.state!=='running'?'Tocca lo schermo per attivare l’audio':'Avvio audio…');
   }
+  function resetCelebration(){
+    stopAudio();
+    celebrated=false;startedAt=0;lastBurst=0;
+    effects?.clear();
+    document.body.classList.remove('celebrating');
+    $('eyebrow').textContent='La notte del nuovo anno';
+    $('date').textContent='01 gennaio · 00:00';
+    $('fireworks').hidden=true;
+    $('greeting').textContent=greetings[0];
+    setStatus(audioOn?(audioReady&&audioContext?.state==='running'?'Audio pronto':'Tocca lo schermo per attivare l’audio'):'Audio disattivato');
+  }
+  function showDebug(open){
+    debugOpen=open;
+    $('debugPanel').hidden=!open;
+    document.body.classList.toggle('debug',open);
+    $('debugTitle').textContent=previewTarget===null?'Modalità di prova':'SIMULAZIONE · non è la mezzanotte reale';
+  }
+  function restoreEvent(now=Date.now()){
+    const hadPreview=previewTarget!==null;
+    previewTarget=null;
+    if(hadPreview)resetCelebration();
+    // Returning before midnight re-arms the real event with audio enabled.
+    if(!audioOn&&(now<REAL_TARGET||hadPreview||!celebrated)){
+      audioOn=true;$('sound').textContent='Audio ON';
+      $('sound').setAttribute('aria-pressed','true');
+      setStatus(audioReady&&audioContext?.state==='running'?'Audio pronto':'Tocca lo schermo per attivare l’audio');
+    }
+    showDebug(false);tick(now);
+  }
+  year.addEventListener('click',()=>{
+    const now=performance.now();
+    tapCount=now-lastTap>900?1:tapCount+1;lastTap=now;
+    if(tapCount<5)return;
+    tapCount=0;
+    if(debugOpen)restoreEvent();else showDebug(true);
+  });
+  $('restore').addEventListener('click',()=>restoreEvent());
+  $('test').addEventListener('click',()=>{
+    const now=Date.now();
+    if(now>=REAL_TARGET){setStatus('Evento reale già iniziato');return;}
+    previewTarget=now+10000;resetCelebration();showDebug(true);
+    if(audioOn)prepareAudio().then(()=>{if(!celebrated)setStatus('Audio pronto · simulazione');}).catch(audioError);
+    tick(now);
+  });
   function tick(now=Date.now()){
-    const diff=Math.max(0,REAL_TARGET-now);
+    // Real midnight always supersedes any test. Tests also expire automatically.
+    if(previewTarget!==null&&(now>=REAL_TARGET||now>=previewTarget+12000)){
+      restoreEvent(now);return;
+    }
+    if(previewTarget===null&&now>=REAL_TARGET&&!celebrated&&debugOpen){restoreEvent(now);return;}
+    const diff=Math.max(0,targetTime()-now);
     const displayedYear=String(diff===0?TARGET_YEAR:TARGET_YEAR-1);
     if(year.textContent!==displayedYear)year.textContent=displayedYear;
     const total=Math.ceil(diff/1000);
@@ -312,7 +388,9 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
   }
   const clockHands=[$('clockHour'),$('clockMinute'),$('clockSecond')];
   function clockAngles(now,done){
-    const stamp=done?REAL_TARGET:now;
+    const stamp=previewTarget!==null
+      ? REAL_TARGET-Math.max(0,previewTarget-now)
+      : done?REAL_TARGET:now;
     const date=new Date(stamp);
     const sec=date.getSeconds()+date.getMilliseconds()/1000;
     const min=date.getMinutes()+sec/60;
@@ -333,6 +411,9 @@ body.celebrating .year{transform:scale(1.1);filter:drop-shadow(0 0 36px #dfb46c8
     effects.draw(t/1000,dt);
     requestAnimationFrame(frame);
   }
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden){tick();if(celebrated&&audioOn&&!audioSource&&audioContext?.state==='running')playAudio();}
+  });
   tick();updateClock();setInterval(tick,200);requestAnimationFrame(frame);load3D();
 })();
 </script>
